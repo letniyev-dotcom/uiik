@@ -12,23 +12,33 @@ struct PowerBlock: View {
         }
     }
 
+    private var serverLine: String {
+        if state.vpn == .on, let s = state.activeServer ?? state.currentServer {
+            let ms = state.tunnelDelay > 0 ? " · \(state.tunnelDelay) мс" : ""
+            return "\(flag(s.cc)) \(s.name)\(ms)"
+        }
+        if state.smart {
+            let best = state.currentServer
+            let ms = (best?.ping ?? -1) > 0 ? " · \(best!.ping!) мс" : ""
+            return "Умный выбор\(best.map { ": \(flag($0.cc)) \($0.name)" } ?? "")\(ms)"
+        }
+        guard let s = state.currentServer else { return "Сервер не выбран" }
+        let ms = (s.ping ?? -1) > 0 ? " · \(s.ping!) мс" : ""
+        return "\(flag(s.cc)) \(s.name)\(ms)"
+    }
+
     var body: some View {
         VStack(spacing: 14) {
             ZStack {
-                // Кольцо-индикатор
-                Circle()
-                    .stroke(p.surface, lineWidth: 10)
+                Circle().stroke(p.surface, lineWidth: 10)
                 Circle()
                     .trim(from: 0, to: state.vpn == .off ? 0 : 1)
                     .stroke(p.primary, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeInOut(duration: 0.6), value: state.vpn)
-                // Объёмное стекло, как в прототипе
                 Circle()
-                    .fill(
-                        LinearGradient(colors: [p.island, p.surface],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
+                    .fill(LinearGradient(colors: [p.island, p.surface],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
                     .shadow(color: p.dark ? .black.opacity(0.5) : Color(hex: 0x783C50).opacity(0.12),
                             radius: 16, x: 0, y: 8)
                     .padding(14)
@@ -45,17 +55,14 @@ struct PowerBlock: View {
             }
             .frame(width: 216, height: 216)
 
-            Text(statusText)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(p.text)
-            if let s = state.currentServer {
-                Text("\(flag(s.cc)) \(s.name) · \((s.ping ?? -1) > 0 ? "\(s.ping!) мс" : "—")")
-                    .font(.subheadline)
-                    .foregroundStyle(p.text2)
+            Text(statusText).font(.title2.weight(.semibold)).foregroundStyle(p.text)
+            Text(serverLine).font(.subheadline).foregroundStyle(p.text2)
+            if !state.connError.isEmpty {
+                Text(state.connError).font(.footnote).foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
             }
             Text(state.vpn == .off ? "Нажмите, чтобы подключиться" : "")
-                .font(.footnote)
-                .foregroundStyle(p.text2)
+                .font(.footnote).foregroundStyle(p.text2)
         }
         .padding(.vertical, 8)
     }

@@ -34,7 +34,10 @@ struct SubsCard: View {
                 ForEach(state.subs) { sub in
                     SubscriptionBlock(sub: sub, editMode: editMode)
                 }
-                .onMove { from, to in state.subs.move(fromOffsets: from, toOffset: to) }
+                .onDelete { idx in
+                    idx.map { state.subs[$0].id }.forEach { state.removeSubscription(id: $0) }
+                }
+                .onMove { from, to in state.move(from: from, to: to) }
             }
         }
         .padding(16)
@@ -129,18 +132,13 @@ struct ServerRow: View {
                     Text(server.name)
                         .font(.subheadline)
                         .foregroundStyle(p.text)
-                    Text("\(server.host):\(server.port)")
+                    Text(server.host == "-" ? server.link.prefix(42) + "…" : "\(server.host):\(server.port)")
                         .font(.caption2)
                         .foregroundStyle(p.text2)
+                        .lineLimit(1)
                 }
                 Spacer()
-                Text(pingText)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(pingColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(selected ? p.primary.opacity(0.15) : p.bg,
-                                 in: Capsule())
+                badge
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -153,6 +151,25 @@ struct ServerRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var badge: some View {
+        if let r = server.unsupportedReason {
+            Text(r)
+                .font(.caption2)
+                .foregroundStyle(p.text2)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(selected ? p.primary.opacity(0.15) : p.bg, in: Capsule())
+        } else {
+            Text(pingText)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(pingColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(selected ? p.primary.opacity(0.15) : p.bg, in: Capsule())
+        }
     }
 
     private var pingText: String {

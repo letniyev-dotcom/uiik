@@ -4,7 +4,6 @@ struct ContentView: View {
     @Environment(\.palette) var p
     @EnvironmentObject var state: AppState
     @State private var showAddSheet = false
-    @State private var showExcluded = false
     @State private var editMode = EditMode.inactive
 
     var body: some View {
@@ -31,9 +30,6 @@ struct ContentView: View {
                 }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Menu {
-                        Button { showExcluded = true } label: {
-                            Label("Исключения", systemImage: "app.badge")
-                        }
                         Button { editMode = editMode == .active ? .inactive : .active } label: {
                             Label(editMode == .active ? "Готово" : "Изменить порядок",
                                   systemImage: "arrow.up.arrow.down")
@@ -42,8 +38,12 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showAddSheet) { AddSubscriptionSheet() }
-            .sheet(isPresented: $showExcluded) { ExcludedAppsView() }
             .environment(\.editMode, $editMode)
+            .onAppear {
+                state.bind()
+                Task { await state.refreshPings() }
+            }
+            .refreshable { await state.refreshPings() }
         }
     }
 
